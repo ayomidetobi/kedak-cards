@@ -92,6 +92,16 @@ export const useAuthStore = defineStore('auth', () => {
   const role = computed(() => user.value?.access?.role ?? 'customer')
   const isStaff = computed(() => user.value?.access?.staff ?? false)
   const isAdmin = computed(() => role.value === 'admin')
+  /** Staff who still owe a two-step code: the router sends Ops pages to /ops/two-step. */
+  const needsStaffCode = computed(() => {
+    const mfa = user.value?.access?.mfa
+    return Boolean(mfa && mfa.required && !mfa.verified)
+  })
+
+  /** A code was accepted (new cookies): keep the user, drop cached staff data (earlier 403s). */
+  function staffVerified(next: User) {
+    establishSession(next)
+  }
 
   async function signOut() {
     try {
@@ -117,5 +127,7 @@ export const useAuthStore = defineStore('auth', () => {
     role,
     isStaff,
     isAdmin,
+    needsStaffCode,
+    staffVerified,
   }
 })

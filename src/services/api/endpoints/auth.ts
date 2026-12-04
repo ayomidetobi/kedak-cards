@@ -71,3 +71,30 @@ export async function verifyEmail(key: string): Promise<void> {
 export async function resendVerificationEmail(email: string): Promise<void> {
   await api.post('/auth/email/resend', { email })
 }
+
+/** Staff two-step sign-in (`/auth/2fa`): Ops is locked until the session enters a code. */
+export interface StaffMfaSetup {
+  qrSvg: string
+  secret: string
+  otpauthUrl: string
+}
+
+export async function startStaffMfaSetup(): Promise<StaffMfaSetup> {
+  const { data } = await api.post<StaffMfaSetup>('/auth/2fa/setup')
+  return data
+}
+
+/** Turns the authenticator on; the recovery codes are shown once. */
+export async function confirmStaffMfa(
+  code: string,
+): Promise<{ user: User; recoveryCodes: string[] }> {
+  const { data } = await api.post<{ user: User; recoveryCodes?: string[] }>('/auth/2fa/confirm', {
+    code,
+  })
+  return { user: data.user, recoveryCodes: data.recoveryCodes ?? [] }
+}
+
+export async function verifyStaffMfa(code: string): Promise<User> {
+  const { data } = await api.post<{ user: User }>('/auth/2fa/verify', { code })
+  return data.user
+}

@@ -1,5 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from './stores/auth'
+import { queryClient } from './queries/query-client'
+import { currentUserQueryOptions } from './queries/auth'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -127,6 +129,12 @@ export const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/ops/two-step',
+      name: 'ops-two-step',
+      component: () => import('./views/OpsTwoStepView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/ops/company',
       name: 'ops-company',
       component: () => import('./views/OpsCompanyView.vue'),
@@ -165,6 +173,13 @@ router.beforeEach(async (to) => {
   }
   if (to.meta.guestOnly && auth.isSignedIn) {
     return { name: 'account' }
+  }
+  // Staff confirm each sign-in with an authenticator code before any Ops page (the API refuses
+  // staff data until then). /auth/me is re-read when older than 5 minutes, so an expired code
+  // locks Ops again.
+  if (to.path.startsWith('/ops') && to.name !== 'ops-two-step' && auth.isStaff) {
+    await queryClient.fetchQuery(currentUserQueryOptions()).catch(() => null)
+    if (auth.needsStaffCode) return { name: 'ops-two-step', query: { redirect: to.fullPath } }
   }
   return true
 })

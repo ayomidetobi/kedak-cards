@@ -13,7 +13,13 @@ export type UserRole = 'customer' | 'production' | 'ops' | 'admin'
 export type User = Schemas['User'] & {
   /** Documented additions to the contract's User. */
   emailVerified?: boolean
-  access?: { role: UserRole; staff: boolean; roles: string[] }
+  access?: {
+    role: UserRole
+    staff: boolean
+    roles: string[]
+    /** Staff only: two-step sign-in. Ops stays locked until `verified` (the API enforces it). */
+    mfa?: { required: boolean; enabled: boolean; verified: boolean }
+  }
 }
 export type Session = Schemas['Session']
 export type SignupRequest = Schemas['SignupRequest']
